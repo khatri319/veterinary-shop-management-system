@@ -109,12 +109,12 @@ export default function SalesPage() {
             placeholder="Customer Name"
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="input-field"
           />
           <select
             value={selectedMedId}
             onChange={(e) => setSelectedMedId(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+            className="input-field sm:col-span-2"
           >
             <option value="">Choose medicine...</option>
             {medicines.map((m) => (
@@ -129,12 +129,12 @@ export default function SalesPage() {
               min="1"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              className="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="input-field w-24"
             />
             <button
               type="button"
               onClick={addToCart}
-              className="flex-1 rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-900"
+              className="btn-secondary flex-1 bg-slate-800 text-white hover:bg-slate-900"
             >
               Add Item
             </button>
@@ -155,7 +155,7 @@ export default function SalesPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {cart.map((item) => (
-                  <tr key={item.medicine_id}>
+                  <tr key={item.medicine_id} className="table-row-hover">
                     <td className="px-4 py-2 font-medium">{item.name}</td>
                     <td className="px-4 py-2">NPR {item.unit_price.toFixed(2)}</td>
                     <td className="px-4 py-2">{item.quantity}</td>
@@ -185,7 +185,7 @@ export default function SalesPage() {
           <button
             type="submit"
             disabled={submitting || cart.length === 0}
-            className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="btn-primary px-5 py-2.5"
           >
             {submitting ? 'Processing...' : 'Complete Sale & Generate Bill'}
           </button>
@@ -209,7 +209,7 @@ export default function SalesPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {sales.map((s) => (
-              <tr key={s.sale_id}>
+              <tr key={s.sale_id} className="table-row-hover">
                 <td className="px-4 py-3 font-mono text-xs font-semibold">{s.bill_number}</td>
                 <td className="px-4 py-3">{s.customer_name}</td>
                 <td className="px-4 py-3 font-semibold">NPR {Number(s.total_amount).toFixed(2)}</td>

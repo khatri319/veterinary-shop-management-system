@@ -20,7 +20,7 @@ router.post(
       .withMessage('Valid username is required.'),
     body('email').trim().isEmail().withMessage('Valid email is required.'),
     body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters.'),
-    body('role').isIn(['shop_owner', 'shop_staff']).withMessage('Invalid role.'),
+    body('role').isIn(['shop_owner', 'shop_staff', 'consumer']).withMessage('Invalid role.'),
   ],
   createUser
 );
@@ -28,7 +28,7 @@ router.post(
 router.patch(
   '/:id',
   [
-    body('role').optional().isIn(['shop_owner', 'shop_staff']),
+    body('role').optional().isIn(['shop_owner', 'shop_staff', 'consumer']),
     body('is_active').optional().isBoolean(),
   ],
   updateUser

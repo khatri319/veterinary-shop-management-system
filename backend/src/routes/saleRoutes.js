@@ -1,11 +1,11 @@
 const express = require('express');
 const { body } = require('express-validator');
 const { createSale, listSales, getDigitalBill } = require('../controllers/saleController');
-const { authenticate } = require('../middleware/authMiddleware');
+const { authenticate, requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, requireRole('shop_owner', 'shop_staff'));
 
 // Both Shop Owner and Shop Staff can record sales, view sales, and generate bills
 router.get('/', listSales);

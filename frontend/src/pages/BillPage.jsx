@@ -85,12 +85,13 @@ export default function BillPage() {
       </div>
 
       <div className="no-print flex justify-between">
-        <Link to="/sales" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium">
+        <Link to="/sales" className="btn-secondary">
           &larr; Back to Sales
         </Link>
         <button
+          type="button"
           onClick={() => window.print()}
-          className="rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+          className="btn-primary px-5"
         >
           Print / Save PDF Bill
         </button>

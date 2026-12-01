@@ -4,8 +4,15 @@ function notFound(req, res) {
 
 function errorHandler(err, _req, res, _next) {
   console.error(err);
+  if (err.name === 'MulterError') {
+    const msg =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Image file is too large. Maximum allowed size is 2MB.'
+        : err.message;
+    return res.status(400).json({ message: msg });
+  }
   const status = err.statusCode || 500;
-  res.status(status).json({
+  return res.status(status).json({
     message: err.message || 'Internal server error',
   });
 }

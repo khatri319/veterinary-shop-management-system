@@ -69,7 +69,7 @@ export default function StockPage() {
               required
               value={medicineId}
               onChange={(e) => setMedicineId(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="input-field"
             >
               <option value="">Select medicine...</option>
               {medicines.map((m) => (
@@ -81,7 +81,7 @@ export default function StockPage() {
             <select
               value={movementType}
               onChange={(e) => setMovementType(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="input-field"
             >
               <option value="RESTOCK">RESTOCK (+)</option>
               <option value="ADJUSTMENT">ADJUSTMENT (+/-)</option>
@@ -92,19 +92,16 @@ export default function StockPage() {
               placeholder="Quantity Change (e.g. 25)"
               value={quantityChange}
               onChange={(e) => setQuantityChange(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="input-field"
             />
             <input
               placeholder="Reason / Note"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="input-field"
             />
           </div>
-          <button
-            type="submit"
-            className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
-          >
+          <button type="submit" className="btn-primary mt-4">
             Update Stock
           </button>
         </form>
@@ -127,7 +124,7 @@ export default function StockPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {movements.map((mv) => (
-              <tr key={mv.movement_id}>
+              <tr key={mv.movement_id} className="table-row-hover">
                 <td className="px-4 py-3 font-medium">{mv.medicine_name}</td>
                 <td className="px-4 py-3">{mv.movement_type}</td>
                 <td className="px-4 py-3 font-semibold">

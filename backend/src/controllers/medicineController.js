@@ -1,12 +1,29 @@
 const { validationResult } = require('express-validator');
 const { pool } = require('../config/db');
 
+function formatConsumerMedicine(row) {
+  return {
+    medicine_id: row.medicine_id,
+    name: row.name,
+    category: row.category,
+    short_description: row.short_description,
+    image_url: row.image_url,
+    unit_price: row.unit_price,
+    unit: row.unit,
+    description: row.description,
+    in_stock: Number(row.quantity) > 0,
+  };
+}
+
 /**
  * GET /api/medicines?search=amoxicillin
+ * Consumers receive a read-only catalog projection (no exact quantities or low-stock flags).
  */
 async function listMedicines(req, res, next) {
   try {
     const search = (req.query.search || '').trim();
+    const isConsumer = req.user.role === 'consumer';
+
     const sql = search
       ? `SELECT *, (quantity <= min_stock_level) AS is_low_stock
          FROM medicines
@@ -17,7 +34,12 @@ async function listMedicines(req, res, next) {
          ORDER BY name ASC`;
 
     const params = search ? [`%${search}%`] : [];
-    const [medicines] = await pool.execute(sql, params);
+    const [rows] = await pool.execute(sql, params);
+
+    const medicines = isConsumer
+      ? rows.map(formatConsumerMedicine)
+      : rows.map((row) => ({ ...row, in_stock: Number(row.quantity) > 0 }));
+
     return res.json({ medicines });
   } catch (err) {
     return next(err);
@@ -25,7 +47,7 @@ async function listMedicines(req, res, next) {
 }
 
 /**
- * GET /api/medicines/low-stock
+ * GET /api/medicines/low-stock (Shop Owner & Shop Staff only)
  */
 async function getLowStockMedicines(_req, res, next) {
   try {
@@ -53,14 +75,21 @@ async function getMedicineById(req, res, next) {
     if (rows.length === 0) {
       return res.status(404).json({ message: 'Medicine not found.' });
     }
-    return res.json({ medicine: rows[0] });
+
+    const row = rows[0];
+    const medicine =
+      req.user.role === 'consumer'
+        ? formatConsumerMedicine(row)
+        : { ...row, in_stock: Number(row.quantity) > 0 };
+
+    return res.json({ medicine });
   } catch (err) {
     return next(err);
   }
 }
 
 /**
- * POST /api/medicines (Shop Owner only)
+ * POST /api/medicines (Shop Owner & Shop Staff)
  */
 async function createMedicine(req, res, next) {
   const conn = await pool.getConnection();
@@ -74,6 +103,7 @@ async function createMedicine(req, res, next) {
     const {
       name,
       category,
+      short_description = null,
       unit_price,
       quantity = 0,
       min_stock_level = 10,
@@ -82,12 +112,26 @@ async function createMedicine(req, res, next) {
       description = null,
     } = req.body;
 
+    const imageUrl = req.file ? `/uploads/medicines/${req.file.filename}` : null;
+
     await conn.beginTransaction();
 
     const [result] = await conn.execute(
-      `INSERT INTO medicines (name, category, unit_price, quantity, min_stock_level, unit, expiry_date, description)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [name.trim(), category.trim(), Number(unit_price), Number(quantity), Number(min_stock_level), unit.trim(), expiry_date || null, description]
+      `INSERT INTO medicines
+       (name, category, short_description, image_url, unit_price, quantity, min_stock_level, unit, expiry_date, description)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        name.trim(),
+        category.trim(),
+        short_description ? short_description.trim() : null,
+        imageUrl,
+        Number(unit_price),
+        Number(quantity),
+        Number(min_stock_level),
+        unit.trim(),
+        expiry_date || null,
+        description ? description.trim() : null,
+      ]
     );
 
     if (Number(quantity) > 0) {
@@ -114,7 +158,7 @@ async function createMedicine(req, res, next) {
 }
 
 /**
- * PUT /api/medicines/:id (Shop Owner only)
+ * PUT /api/medicines/:id (Shop Owner & Shop Staff)
  */
 async function updateMedicine(req, res, next) {
   try {
@@ -123,17 +167,46 @@ async function updateMedicine(req, res, next) {
       return res.status(400).json({ message: 'Validation failed', errors: errors.array() });
     }
 
-    const { name, category, unit_price, min_stock_level, unit, expiry_date, description } = req.body;
-    const [result] = await pool.execute(
-      `UPDATE medicines
-       SET name = ?, category = ?, unit_price = ?, min_stock_level = ?, unit = ?, expiry_date = ?, description = ?
-       WHERE medicine_id = ?`,
-      [name.trim(), category.trim(), Number(unit_price), Number(min_stock_level), unit.trim(), expiry_date || null, description || null, req.params.id]
+    const [existingRows] = await pool.execute(
+      'SELECT image_url FROM medicines WHERE medicine_id = ? LIMIT 1',
+      [req.params.id]
     );
-
-    if (result.affectedRows === 0) {
+    if (existingRows.length === 0) {
       return res.status(404).json({ message: 'Medicine not found.' });
     }
+
+    const {
+      name,
+      category,
+      short_description = null,
+      unit_price,
+      min_stock_level = 10,
+      unit = 'bottle',
+      expiry_date = null,
+      description = null,
+    } = req.body;
+
+    const nextImageUrl = req.file
+      ? `/uploads/medicines/${req.file.filename}`
+      : existingRows[0].image_url;
+
+    await pool.execute(
+      `UPDATE medicines
+       SET name = ?, category = ?, short_description = ?, image_url = ?, unit_price = ?, min_stock_level = ?, unit = ?, expiry_date = ?, description = ?
+       WHERE medicine_id = ?`,
+      [
+        name.trim(),
+        category.trim(),
+        short_description ? short_description.trim() : null,
+        nextImageUrl,
+        Number(unit_price),
+        Number(min_stock_level),
+        unit.trim(),
+        expiry_date || null,
+        description ? description.trim() : null,
+        req.params.id,
+      ]
+    );
 
     const [rows] = await pool.execute(
       'SELECT *, (quantity <= min_stock_level) AS is_low_stock FROM medicines WHERE medicine_id = ?',
@@ -146,7 +219,7 @@ async function updateMedicine(req, res, next) {
 }
 
 /**
- * DELETE /api/medicines/:id (Shop Owner only)
+ * DELETE /api/medicines/:id (Shop Owner & Shop Staff)
  */
 async function deleteMedicine(req, res, next) {
   try {

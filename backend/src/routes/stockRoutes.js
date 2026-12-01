@@ -5,9 +5,9 @@ const { authenticate, requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, requireRole('shop_owner', 'shop_staff'));
 
-// Both Shop Owner and Shop Staff can inspect stock movement history
+// Shop Owner and Shop Staff can inspect stock movement history
 router.get('/movements', listMovements);
 
 // Only Shop Owner can manually restock or adjust stock levels

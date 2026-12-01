@@ -25,7 +25,8 @@ function signToken(user) {
 /**
  * POST /api/auth/register
  * Registers a new user. Allows 'shop_owner' only for initial shop bootstrap;
- * subsequent public registrations are restricted to 'shop_staff'.
+ * subsequent public registrations are assigned 'consumer'. Staff accounts can
+ * only be created by an authenticated Shop Owner via POST /api/users.
  */
 async function register(req, res, next) {
   try {
@@ -35,7 +36,7 @@ async function register(req, res, next) {
     }
 
     const { name, username, email, password, role } = req.body;
-    const requestedRole = role === 'shop_owner' ? 'shop_owner' : 'shop_staff';
+    const requestedRole = role === 'shop_owner' ? 'shop_owner' : 'consumer';
 
     const [existing] = await pool.execute(
       'SELECT user_id FROM users WHERE username = ? OR email = ? LIMIT 1',
@@ -45,7 +46,7 @@ async function register(req, res, next) {
       return res.status(409).json({ message: 'Username or email is already registered.' });
     }
 
-    let assignedRole = 'shop_staff';
+    let assignedRole = 'consumer';
     if (requestedRole === 'shop_owner') {
       const [owners] = await pool.execute(
         "SELECT user_id FROM users WHERE role = 'shop_owner' LIMIT 1"
@@ -75,6 +76,54 @@ async function register(req, res, next) {
     const { token } = signToken(user);
     return res.status(201).json({
       message: 'User registered successfully.',
+      token,
+      user,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * POST /api/auth/register-consumer
+ * Public endpoint for customer self-registration.
+ * ALWAYS assigns role = 'consumer' on the server regardless of request payload.
+ */
+async function registerConsumer(req, res, next) {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ message: 'Validation failed', errors: errors.array() });
+    }
+
+    const { name, username, email, password } = req.body;
+
+    const [existing] = await pool.execute(
+      'SELECT user_id FROM users WHERE username = ? OR email = ? LIMIT 1',
+      [username.trim(), email.trim().toLowerCase()]
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({ message: 'Username or email is already registered.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const assignedRole = 'consumer';
+    const [result] = await pool.execute(
+      'INSERT INTO users (name, username, email, password_hash, role) VALUES (?, ?, ?, ?, ?)',
+      [name.trim(), username.trim(), email.trim().toLowerCase(), passwordHash, assignedRole]
+    );
+
+    const user = {
+      user_id: result.insertId,
+      name: name.trim(),
+      username: username.trim(),
+      email: email.trim().toLowerCase(),
+      role: assignedRole,
+    };
+
+    const { token } = signToken(user);
+    return res.status(201).json({
+      message: 'Consumer account created successfully.',
       token,
       user,
     });
@@ -204,4 +253,4 @@ async function getProfile(req, res) {
   return res.json({ user: req.user });
 }
 
-module.exports = { register, login, logout, changePassword, getProfile };
+module.exports = { register, registerConsumer, login, logout, changePassword, getProfile };

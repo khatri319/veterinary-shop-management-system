@@ -1,7 +1,18 @@
 import axios from 'axios';
 
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_ORIGIN = API_URL.replace(/\/api\/?$/, '');
+export const PLACEHOLDER_MEDICINE_IMAGE = '/images/medicine-placeholder.svg';
+
+export function resolveMedicineImage(imageUrl) {
+  if (!imageUrl) return PLACEHOLDER_MEDICINE_IMAGE;
+  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) return imageUrl;
+  if (imageUrl.startsWith('/uploads/')) return `${API_ORIGIN}${imageUrl}`;
+  return imageUrl;
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: API_URL,
 });
 
 api.interceptors.request.use((config) => {
