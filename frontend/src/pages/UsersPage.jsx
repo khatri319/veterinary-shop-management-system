@@ -61,14 +61,14 @@ export default function UsersPage() {
             placeholder="Full Name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="input-field"
           />
           <input
             required
             placeholder="Username"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="input-field"
           />
           <input
             required
@@ -76,7 +76,7 @@ export default function UsersPage() {
             placeholder="Email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="input-field"
           />
           <input
             required
@@ -84,21 +84,19 @@ export default function UsersPage() {
             placeholder="Password (min 8 chars)"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="input-field"
           />
           <select
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="input-field"
           >
             <option value="shop_staff">Shop Staff</option>
             <option value="shop_owner">Shop Owner</option>
+            <option value="consumer">Consumer</option>
           </select>
         </div>
-        <button
-          type="submit"
-          className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
-        >
+        <button type="submit" className="btn-primary mt-4">
           Create User
         </button>
       </form>
@@ -117,11 +115,17 @@ export default function UsersPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {users.map((u) => (
-              <tr key={u.user_id}>
+              <tr key={u.user_id} className="table-row-hover">
                 <td className="px-4 py-3 font-medium">{u.name}</td>
                 <td className="px-4 py-3">{u.username}</td>
                 <td className="px-4 py-3">{u.email}</td>
-                <td className="px-4 py-3">{u.role === 'shop_owner' ? 'Shop Owner' : 'Shop Staff'}</td>
+                <td className="px-4 py-3">
+                  {u.role === 'shop_owner'
+                    ? 'Shop Owner'
+                    : u.role === 'shop_staff'
+                      ? 'Shop Staff'
+                      : 'Consumer'}
+                </td>
                 <td className="px-4 py-3">
                   {u.is_active ? (
                     <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">

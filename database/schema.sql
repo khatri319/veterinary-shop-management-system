@@ -13,7 +13,7 @@ USE veterinary_shop_db;
 
 -- ============================================================
 -- Table 1: users
--- Stores all system users (Shop Owner and Shop Staff).
+-- Stores all system users (Shop Owner, Shop Staff, and Consumer).
 -- Passwords are stored ONLY as bcrypt hashes (never plain text).
 -- ============================================================
 CREATE TABLE IF NOT EXISTS users (
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   username       VARCHAR(50)   NOT NULL,
   email          VARCHAR(120)  NOT NULL,
   password_hash  VARCHAR(255)  NOT NULL COMMENT 'bcrypt hash — NEVER plain text',
-  role           ENUM('shop_owner','shop_staff') NOT NULL DEFAULT 'shop_staff',
+  role           ENUM('shop_owner','shop_staff','consumer') NOT NULL DEFAULT 'consumer',
   is_active      TINYINT(1)    NOT NULL DEFAULT 1,
   created_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS users (
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_users_username (username),
   UNIQUE KEY uq_users_email    (email)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='System users — Shop Owners and Shop Staff';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='System users — Shop Owners, Shop Staff, and Consumers';
 
 -- ============================================================
 -- Table 2: revoked_tokens
@@ -58,17 +58,19 @@ CREATE TABLE IF NOT EXISTS revoked_tokens (
 -- Low-stock status is derived: quantity <= min_stock_level.
 -- ============================================================
 CREATE TABLE IF NOT EXISTS medicines (
-  medicine_id      INT             NOT NULL AUTO_INCREMENT,
-  name             VARCHAR(120)    NOT NULL,
-  category         VARCHAR(80)     NOT NULL COMMENT 'e.g. Antibiotic, Antiparasitic, Vitamin',
-  unit_price       DECIMAL(10,2)   NOT NULL,
-  quantity         INT             NOT NULL DEFAULT 0  COMMENT 'Current available stock',
-  min_stock_level  INT             NOT NULL DEFAULT 10 COMMENT 'Low-stock threshold trigger',
-  unit             VARCHAR(30)     NOT NULL DEFAULT 'bottle' COMMENT 'bottle, strip, vial, tablet, etc.',
-  expiry_date      DATE            NULL,
-  description      TEXT            NULL,
-  created_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  medicine_id        INT             NOT NULL AUTO_INCREMENT,
+  name               VARCHAR(120)    NOT NULL,
+  category           VARCHAR(80)     NOT NULL COMMENT 'e.g. Antibiotic, Antiparasitic, Vitamin',
+  short_description  VARCHAR(100)    NULL     COMMENT 'Concise one-line summary for cards',
+  image_url          VARCHAR(255)    NULL     COMMENT 'Uploaded medicine image path or placeholder',
+  unit_price         DECIMAL(10,2)   NOT NULL,
+  quantity           INT             NOT NULL DEFAULT 0  COMMENT 'Current available stock',
+  min_stock_level    INT             NOT NULL DEFAULT 10 COMMENT 'Low-stock threshold trigger',
+  unit               VARCHAR(30)     NOT NULL DEFAULT 'bottle' COMMENT 'bottle, strip, vial, tablet, etc.',
+  expiry_date        DATE            NULL,
+  description        TEXT            NULL,
+  created_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
   PRIMARY KEY (medicine_id),
   KEY idx_medicine_name (name),

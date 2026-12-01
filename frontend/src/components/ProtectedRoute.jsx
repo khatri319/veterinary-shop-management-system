@@ -17,7 +17,8 @@ export default function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+    const fallbackRoute = user.role === 'consumer' ? '/catalog' : '/';
+    return <Navigate to={fallbackRoute} replace />;
   }
 
   return children;
