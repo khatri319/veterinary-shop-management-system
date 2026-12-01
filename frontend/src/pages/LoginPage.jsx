@@ -71,17 +71,14 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-100 lg:flex">
       {/* Desktop Split-Screen Left Image Panel */}
-      <div className="relative hidden overflow-hidden lg:flex lg:w-1/2">
+      <div className="relative hidden overflow-hidden bg-slate-900 lg:flex lg:w-1/2">
         <img
           src={farmHeroImg}
           alt="Veterinarian examining medicine bottle in a golden-hour livestock pasture"
-          className="absolute inset-0 h-full w-full object-cover object-[22%_center]"
+          className="absolute inset-0 h-full w-full object-cover object-[22%_center] opacity-50"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/50 to-slate-900/20" />
-        <div className="relative z-10 flex w-full flex-col justify-between p-12 text-white">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold tracking-wide backdrop-blur-sm">
-            VetShop Manager &bull; SYP 2026–2027
-          </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/40 to-transparent" />
+        <div className="relative z-10 flex w-full flex-col justify-end p-12 text-white">
           <div className="max-w-lg space-y-4">
             <h1 className="text-4xl font-bold leading-tight tracking-tight">
               Veterinary Shop Management System
@@ -106,13 +103,13 @@ export default function LoginPage() {
       </div>
 
       {/* Mobile Header Banner */}
-      <div className="relative h-52 w-full overflow-hidden lg:hidden">
+      <div className="relative h-52 w-full overflow-hidden bg-slate-900 lg:hidden">
         <img
           src={farmHeroImg}
           alt="Veterinary Shop Management System"
-          className="h-full w-full object-cover object-[20%_15%]"
+          className="h-full w-full object-cover object-[20%_15%] opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/40 to-transparent" />
         <div className="absolute bottom-4 left-4 right-4 text-white">
           <h1 className="text-lg font-bold leading-snug">Veterinary Shop Management System</h1>
           <p className="text-xs text-slate-200">Medicines, stock &amp; billing made simple</p>
