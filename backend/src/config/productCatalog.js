@@ -22,6 +22,8 @@ const CATEGORIES_BY_TYPE = {
     'Corticosteroid',
     'Antiprotozoal',
     'Vaccine',
+    'Dewormer',
+    'Feed Additive',
     'Other',
   ],
   pet_food: [
@@ -30,6 +32,7 @@ const CATEGORIES_BY_TYPE = {
     'Grain/Feed',
     'Supplement',
     'Treats',
+    'Mineral Block',
     'Other',
   ],
   item: [
@@ -37,25 +40,48 @@ const CATEGORIES_BY_TYPE = {
     'Grooming',
     'Equipment',
     'Accessories',
+    'Aquarium',
+    'Bird Supplies',
     'Other',
   ],
 };
 
-const ANIMALS = [
-  'Cattle',
-  'Buffalo',
-  'Goat',
-  'Sheep',
-  'Pig',
-  'Poultry',
-  'Duck',
-  'Horse',
-  'Dog',
-  'Cat',
-  'Fish',
-  'Rabbit',
-  'All Animals',
+// 3 animal groups (replaces individual animals)
+const ANIMALS = ['Mammals', 'Birds', 'Fish'];
+
+const ANIMAL_GROUPS = [
+  {
+    value: 'Mammals',
+    label: 'Mammals',
+    examples: 'cattle, buffalo, goat, sheep, pig, horse, dog, cat, rabbit',
+  },
+  {
+    value: 'Birds',
+    label: 'Birds',
+    examples: 'poultry, duck, parrots and other pet birds',
+  },
+  {
+    value: 'Fish',
+    label: 'Fish',
+    examples: 'food fish and ornamental fish',
+  },
 ];
+
+const LEGACY_ANIMAL_TO_GROUP = {
+  Cattle: 'Mammals',
+  Buffalo: 'Mammals',
+  Goat: 'Mammals',
+  Sheep: 'Mammals',
+  Pig: 'Mammals',
+  Horse: 'Mammals',
+  Dog: 'Mammals',
+  Cat: 'Mammals',
+  Rabbit: 'Mammals',
+  Poultry: 'Birds',
+  Duck: 'Birds',
+  Fish: 'Fish',
+  'All Animals': ['Mammals', 'Birds', 'Fish'],
+};
 
 const FOOD_TYPES = [
   'Starter',
@@ -81,26 +107,50 @@ function isValidAnimal(animal) {
   return ANIMALS.includes(animal);
 }
 
+function normalizeAnimalGroups(value) {
+  const raw = normalizeAnimals(value);
+  const out = [];
+  for (const item of raw) {
+    if (isValidAnimal(item)) {
+      out.push(item);
+      continue;
+    }
+    const mapped = LEGACY_ANIMAL_TO_GROUP[item];
+    if (Array.isArray(mapped)) out.push(...mapped);
+    else if (mapped) out.push(mapped);
+    // unknown legacy values are ignored
+  }
+  return [...new Set(out)].filter(isValidAnimal);
+}
+
 function normalizeAnimals(value) {
+  if (value == null || value === '') return [];
   if (Array.isArray(value)) {
     // multer may give array of strings; also handle single JSON-string element
-    if (value.length === 1 && typeof value[0] === 'string' && value[0].trim().startsWith('[')) {
-      return normalizeAnimals(value[0]);
+    if (value.length === 1 && typeof value[0] === 'string') {
+      const inner = value[0].trim();
+      if (inner.startsWith('[') || inner.includes(',')) {
+        return normalizeAnimals(inner);
+      }
     }
-    return value.map((v) => String(v).trim()).filter(Boolean);
+    return value.flatMap((v) => normalizeAnimals(v));
   }
-  if (typeof value === 'string' && value.trim()) {
+  if (typeof value === 'string') {
     const trimmed = value.trim();
+    if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return [];
     if (trimmed.startsWith('[')) {
       try {
         const parsed = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) return parsed.map((v) => String(v).trim()).filter(Boolean);
+        if (Array.isArray(parsed)) return parsed.flatMap((v) => normalizeAnimals(v));
       } catch {
-        // fall through to comma parsing
+        // fall through to manual extraction
       }
     }
-    // comma-separated or single value
-    return trimmed.split(',').map((v) => v.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    // comma-separated, JSON-ish fragments, or single value
+    return trimmed
+      .split(',')
+      .map((v) => v.trim().replace(/^[[]"'\\s]+|[[]"'\\s]+$/g, '').trim())
+      .filter(Boolean);
   }
   return [];
 }
@@ -110,9 +160,12 @@ module.exports = {
   PRODUCT_TYPE_LABELS,
   CATEGORIES_BY_TYPE,
   ANIMALS,
+  ANIMAL_GROUPS,
+  LEGACY_ANIMAL_TO_GROUP,
   FOOD_TYPES,
   isValidProductType,
   isValidCategory,
   isValidAnimal,
   normalizeAnimals,
+  normalizeAnimalGroups,
 };

@@ -200,11 +200,17 @@ mysql -u root -p < database/migrations/001_add_medicine_image_and_description.sq
 mysql -u root -p < database/migrations/002_add_consumer_role.sql
 mysql -u root -p < database/migrations/003_products_and_animals.sql
 mysql -u root -p < database/migrations/004_shop_settings_and_ledger.sql
+mysql -u root -p < database/migrations/005_animal_groups_and_more_products.sql
+mysql -u root -p < database/migrations/006_default_product_images.sql
 ```
 
 Migration `003_products_and_animals.sql` is safe to re-run (it checks `INFORMATION_SCHEMA` before adding columns/indexes and uses `CREATE TABLE IF NOT EXISTS` for `product_animals`).
 
 Migration `004_shop_settings_and_ledger.sql` is also safe to re-run (checks `INFORMATION_SCHEMA` before altering `sales`, and uses `CREATE TABLE IF NOT EXISTS` for `shop_settings` and `cash_ledger`).
+
+Migration `005_animal_groups_and_more_products.sql` is safe to re-run. It converts old individual animals to 3 animal groups (**Mammals, Birds, Fish**), adds `medicines.suitable_for`, clears farm-login product image URLs, and inserts additional sample medicines/pet foods/items (including bird/fish coverage) without duplicating by name.
+
+Migration `006_default_product_images.sql` is safe to re-run. It assigns generated local default product images (`/uploads/products/<slug>.png`) only when a product has no real photo/placeholder/farm-login image (it never overwrites real uploaded photos). To regenerate PNGs manually: `cd backend && npm run generate:images`.
 
 After running migration 003, you can confirm:
 

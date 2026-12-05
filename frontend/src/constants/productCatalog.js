@@ -21,6 +21,8 @@ export const CATEGORIES_BY_TYPE = {
     'Corticosteroid',
     'Antiprotozoal',
     'Vaccine',
+    'Dewormer',
+    'Feed Additive',
     'Other',
   ],
   pet_food: [
@@ -29,6 +31,7 @@ export const CATEGORIES_BY_TYPE = {
     'Grain/Feed',
     'Supplement',
     'Treats',
+    'Mineral Block',
     'Other',
   ],
   item: [
@@ -36,24 +39,34 @@ export const CATEGORIES_BY_TYPE = {
     'Grooming',
     'Equipment',
     'Accessories',
+    'Aquarium',
+    'Bird Supplies',
     'Other',
   ],
 };
 
-export const ANIMALS = [
-  'Cattle',
-  'Buffalo',
-  'Goat',
-  'Sheep',
-  'Pig',
-  'Poultry',
-  'Duck',
-  'Horse',
-  'Dog',
-  'Cat',
-  'Fish',
-  'Rabbit',
-  'All Animals',
+// 3 animal groups (replaces individual animals)
+export const ANIMALS = ['Mammals', 'Birds', 'Fish'];
+
+export const ANIMAL_GROUPS = [
+  {
+    value: 'Mammals',
+    label: 'Mammals',
+    examples: 'cattle, buffalo, goat, sheep, pig, horse, dog, cat, rabbit',
+    icon: 'paw',
+  },
+  {
+    value: 'Birds',
+    label: 'Birds',
+    examples: 'poultry, duck, parrots and other pet birds',
+    icon: 'bird',
+  },
+  {
+    value: 'Fish',
+    label: 'Fish',
+    examples: 'food fish and ornamental fish',
+    icon: 'fish',
+  },
 ];
 
 export const FOOD_TYPES = [

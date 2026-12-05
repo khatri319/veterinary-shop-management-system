@@ -1,6 +1,6 @@
 const { validationResult } = require('express-validator');
 const { pool } = require('../config/db');
-const { normalizeAnimals, PRODUCT_TYPE_LABELS } = require('../config/productCatalog');
+const { normalizeAnimalGroups, PRODUCT_TYPE_LABELS } = require('../config/productCatalog');
 
 function formatConsumerMedicine(row) {
   return {
@@ -17,6 +17,7 @@ function formatConsumerMedicine(row) {
     unit_price: row.unit_price,
     unit: row.unit,
     description: row.description,
+    suitable_for: row.suitable_for || '',
     animals: row.animals || [],
     in_stock: Number(row.quantity) > 0,
   };
@@ -25,6 +26,7 @@ function formatConsumerMedicine(row) {
 function formatStaffMedicine(row) {
   return {
     ...row,
+    suitable_for: row.suitable_for || '',
     animals: row.animals || [],
     product_type_label: PRODUCT_TYPE_LABELS[row.product_type] || row.product_type,
     in_stock: Number(row.quantity) > 0,
@@ -179,6 +181,7 @@ async function createMedicine(req, res, next) {
       pack_size = null,
       food_type = null,
       short_description = null,
+      suitable_for = null,
       unit_price,
       quantity = 0,
       min_stock_level = 10,
@@ -187,7 +190,7 @@ async function createMedicine(req, res, next) {
       description = null,
     } = req.body;
 
-    const animals = normalizeAnimals(req.body.animals);
+    const animals = normalizeAnimalGroups(req.body.animals);
     const imageUrl = req.file ? `/uploads/medicines/${req.file.filename}` : null;
     const normalizedFoodType = product_type === 'pet_food' ? (food_type || null) : null;
 
@@ -195,8 +198,8 @@ async function createMedicine(req, res, next) {
 
     const [result] = await conn.execute(
       `INSERT INTO medicines
-       (name, product_type, category, brand, pack_size, food_type, short_description, image_url, unit_price, quantity, min_stock_level, unit, expiry_date, description)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (name, product_type, category, brand, pack_size, food_type, short_description, suitable_for, image_url, unit_price, quantity, min_stock_level, unit, expiry_date, description)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name.trim(),
         product_type,
@@ -205,6 +208,7 @@ async function createMedicine(req, res, next) {
         pack_size ? pack_size.trim() : null,
         normalizedFoodType ? String(normalizedFoodType).trim() : null,
         short_description ? short_description.trim() : null,
+        suitable_for ? String(suitable_for).trim() : null,
         imageUrl,
         Number(unit_price),
         Number(quantity),
@@ -272,6 +276,7 @@ async function updateMedicine(req, res, next) {
       pack_size = null,
       food_type = null,
       short_description = null,
+      suitable_for = null,
       unit_price,
       min_stock_level = 10,
       unit = 'bottle',
@@ -279,7 +284,7 @@ async function updateMedicine(req, res, next) {
       description = null,
     } = req.body;
 
-    const animals = normalizeAnimals(req.body.animals);
+    const animals = normalizeAnimalGroups(req.body.animals);
     const nextImageUrl = req.file
       ? `/uploads/medicines/${req.file.filename}`
       : existingRows[0].image_url;
@@ -289,7 +294,7 @@ async function updateMedicine(req, res, next) {
 
     await conn.execute(
       `UPDATE medicines
-       SET name = ?, product_type = ?, category = ?, brand = ?, pack_size = ?, food_type = ?, short_description = ?, image_url = ?, unit_price = ?, min_stock_level = ?, unit = ?, expiry_date = ?, description = ?
+       SET name = ?, product_type = ?, category = ?, brand = ?, pack_size = ?, food_type = ?, short_description = ?, suitable_for = ?, image_url = ?, unit_price = ?, min_stock_level = ?, unit = ?, expiry_date = ?, description = ?
        WHERE medicine_id = ?`,
       [
         name.trim(),
@@ -299,6 +304,7 @@ async function updateMedicine(req, res, next) {
         pack_size ? pack_size.trim() : null,
         normalizedFoodType ? String(normalizedFoodType).trim() : null,
         short_description ? short_description.trim() : null,
+        suitable_for ? String(suitable_for).trim() : null,
         nextImageUrl,
         Number(unit_price),
         Number(min_stock_level),

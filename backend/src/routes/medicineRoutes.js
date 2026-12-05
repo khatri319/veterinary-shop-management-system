@@ -14,7 +14,7 @@ const {
   PRODUCT_TYPES,
   isValidCategory,
   isValidAnimal,
-  normalizeAnimals,
+  normalizeAnimalGroups,
   FOOD_TYPES,
 } = require('../config/productCatalog');
 
@@ -67,6 +67,11 @@ const medicineValidation = [
     .trim()
     .isLength({ max: 100 })
     .withMessage('Short description must be 100 characters or less.'),
+  body('suitable_for')
+    .optional({ nullable: true, checkFalsy: true })
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage('Suitable for note must be 100 characters or less.'),
   body('unit_price').isFloat({ gt: 0 }).withMessage('Unit price must be greater than 0.'),
   body('min_stock_level')
     .optional({ checkFalsy: true })
@@ -76,12 +81,18 @@ const medicineValidation = [
   body('animals')
     .optional({ nullable: true })
     .custom((value) => {
-      const animals = normalizeAnimals(value);
-      for (const a of animals) {
-        if (!isValidAnimal(a)) {
-          throw new Error(`Invalid animal: ${a}`);
-        }
+      const animals = normalizeAnimalGroups(value);
+      // normalizeAnimalGroups already filters to valid groups; reject if input had unknown values
+      const raw = Array.isArray(value) ? value : (value ? [value] : []);
+      const unknown = raw
+        .flatMap((v) => String(v).split(','))
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .filter((a) => !isValidAnimal(a) && !['Cattle','Buffalo','Goat','Sheep','Pig','Horse','Dog','Cat','Rabbit','Poultry','Duck','Fish','All Animals'].includes(a));
+      if (unknown.length > 0) {
+        throw new Error(`Invalid animal group: ${unknown[0]}`);
       }
+      // also ensure at least mappable? no - optional
       return true;
     }),
 ];

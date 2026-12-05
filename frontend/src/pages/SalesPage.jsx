@@ -1,3 +1,4 @@
+﻿import ProductImage from "../components/ProductImage";
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -8,7 +9,8 @@ export default function SalesPage() {
   const { settings } = useShopSettings();
   const [products, setProducts] = useState([]);
   const [sales, setSales] = useState([]);
-  const [customerName, setCustomerName] = useState('Walk-in Customer');
+  const [customer
+    Name, setCustomerName] = useState('Walk-in Customer');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [selectedMedId, setSelectedMedId] = useState('');
   const [quantity, setQuantity] = useState('1');
@@ -182,10 +184,25 @@ export default function SalesPage() {
             {filteredProducts.map((m) => (
               <option key={m.medicine_id} value={m.medicine_id} disabled={m.quantity <= 0}>
                 [{PRODUCT_TYPE_LABELS[m.product_type] || m.product_type}] {m.name}
-                {m.pack_size ? ` (${m.pack_size})` : ''} — NPR {Number(m.unit_price).toFixed(2)} (Stock: {m.quantity})
+                {m.pack_size ? ` (${m.pack_size})` : ''} â€” NPR {Number(m.unit_price).toFixed(2)} (Stock: {m.quantity})
               </option>
             ))}
           </select>
+          {(() => {
+            const selected = products.find((m) => String(m.medicine_id) === String(selectedMedId));
+            if (!selected) return null;
+            return (
+              <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                <div className="h-16 w-20 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white">
+                  <ProductImage imageUrl={selected.image_url} name={selected.name} productType={selected.product_type} animalGroups={selected.animals || []} variant="square" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-900">{selected.name}</p>
+                  <p className="text-xs text-slate-500">{PRODUCT_TYPE_LABELS[selected.product_type] || selected.product_type} - Stock: {selected.quantity} {selected.unit}</p>
+                </div>
+              </div>
+            );
+          })()}
           <div className="flex gap-2">
             <input
               type="number"
@@ -281,7 +298,7 @@ export default function SalesPage() {
               <tr key={s.sale_id} className="table-row-hover">
                 <td className="px-4 py-3 font-mono text-xs font-semibold">{s.bill_number}</td>
                 <td className="px-4 py-3">{s.customer_name}</td>
-                <td className="px-4 py-3 text-slate-600">{s.payment_method || '—'}</td>
+                <td className="px-4 py-3 text-slate-600">{s.payment_method || 'â€”'}</td>
                 <td className="px-4 py-3 font-semibold">NPR {Number(s.total_amount).toFixed(2)}</td>
                 <td className="px-4 py-3">{s.sold_by}</td>
                 <td className="px-4 py-3 text-slate-600">{new Date(s.sale_date).toLocaleString()}</td>
@@ -301,3 +318,4 @@ export default function SalesPage() {
     </div>
   );
 }
+

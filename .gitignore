@@ -44,3 +44,6 @@ backend/uploads/*
 !backend/uploads/medicines/
 backend/uploads/medicines/*
 !backend/uploads/medicines/.gitkeep
+# Generated default product images (committed so fresh clones show pictures)
+!backend/uploads/products/
+!backend/uploads/products/*.png

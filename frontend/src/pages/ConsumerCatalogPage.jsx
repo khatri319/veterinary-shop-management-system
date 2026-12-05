@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import api from '../services/api';
 import MedicineCard from '../components/MedicineCard';
 import { ANIMALS, CATEGORIES_BY_TYPE, getCategoriesForType } from '../constants/productCatalog';
@@ -33,9 +33,9 @@ export default function ConsumerCatalogPage() {
       if (c) params.category = c;
       if (a) params.animal = a;
       const res = await api.get('/medicines', { params });
-      setMedicines(res.data.medicines || []);
+      setMedicines(Array.isArray(res?.data?.medicines) ? res.data.medicines : []);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load product catalog.');
+      setError(err?.response?.data?.message || 'Failed to load product catalog.');
     } finally {
       setLoading(false);
     }
@@ -50,7 +50,9 @@ export default function ConsumerCatalogPage() {
     loadCatalog();
   }
 
-  const filterCategoryOptions = typeFilter ? getCategoriesForType(typeFilter) : [...new Set(Object.values(CATEGORIES_BY_TYPE).flat())];
+  const filterCategoryOptions = typeFilter
+    ? getCategoriesForType(typeFilter)
+    : [...new Set(Object.values(CATEGORIES_BY_TYPE || {}).flat())];
 
   return (
     <div className="space-y-6">
@@ -117,7 +119,7 @@ export default function ConsumerCatalogPage() {
             }}
             className="input-field"
           >
-            <option value="">All animals</option>
+            <option value="">All groups</option>
             {ANIMALS.map((a) => (
               <option key={a} value={a}>{a}</option>
             ))}
@@ -157,7 +159,7 @@ export default function ConsumerCatalogPage() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {medicines.map((med) => (
+          {(Array.isArray(medicines) ? medicines : []).map((med) => (
             <MedicineCard key={med.medicine_id} medicine={med} isConsumer />
           ))}
         </div>
@@ -165,3 +167,4 @@ export default function ConsumerCatalogPage() {
     </div>
   );
 }
+

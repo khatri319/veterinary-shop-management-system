@@ -1,11 +1,18 @@
-import { Link } from 'react-router-dom';
-import { PLACEHOLDER_MEDICINE_IMAGE, resolveMedicineImage } from '../services/api';
+﻿import { Link } from 'react-router-dom';
+import { PawPrint, Bird, Fish } from 'lucide-react';
+import ProductImage from './ProductImage';
 import { PRODUCT_TYPE_LABELS } from '../constants/productCatalog';
 
 const TYPE_BADGE_STYLES = {
   medicine: 'bg-blue-100 text-blue-800',
   pet_food: 'bg-amber-100 text-amber-800',
   item: 'bg-slate-200 text-slate-800',
+};
+
+const GROUP_ICONS = {
+  Mammals: PawPrint,
+  Birds: Bird,
+  Fish: Fish,
 };
 
 export default function MedicineCard({
@@ -15,128 +22,114 @@ export default function MedicineCard({
   onEdit,
   onDelete,
 }) {
-  const imgSrc = resolveMedicineImage(medicine.image_url);
+  if (!medicine) return null;
   const inStock =
     typeof medicine.in_stock === 'boolean'
       ? medicine.in_stock
       : Number(medicine.quantity) > 0;
   const type = medicine.product_type || 'medicine';
   const typeLabel = PRODUCT_TYPE_LABELS[type] || type;
-  const animals = Array.isArray(medicine.animals) ? medicine.animals : [];
+  const animals = Array.isArray(medicine?.animals) ? medicine.animals : [];
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-lg">
       <Link
         to={`/medicines/${medicine.medicine_id}`}
-        className="relative h-44 w-full overflow-hidden bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600"
+        className="relative block overflow-hidden bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
       >
-        <img
-          src={imgSrc}
-          alt={medicine.name}
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = PLACEHOLDER_MEDICINE_IMAGE;
-          }}
-          className="h-full w-full object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+        <ProductImage
+          imageUrl={medicine.image_url}
+          name={medicine.name}
+          productType={type}
+          animalGroups={animals}
+          variant="card"
+          className="transition-transform duration-300 ease-in-out group-hover:scale-[1.02]"
         />
-        <span className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm ${TYPE_BADGE_STYLES[type] || 'bg-white/90 text-emerald-800'}`}>
-          {typeLabel}
-        </span>
+        <div className="absolute left-2 top-2 flex flex-wrap gap-1">
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TYPE_BADGE_STYLES[type] || 'bg-slate-100 text-slate-700'}`}>
+            {typeLabel}
+          </span>
+          <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700 shadow-sm">
+            {medicine.category}
+          </span>
+        </div>
       </Link>
 
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
+        <div className="mb-2 flex items-start justify-between gap-2">
           <Link
             to={`/medicines/${medicine.medicine_id}`}
-            className="text-base font-bold text-slate-900 transition-colors duration-200 hover:text-emerald-700 focus-visible:outline-none focus-visible:underline"
+            className="line-clamp-2 text-base font-semibold text-slate-900 hover:text-emerald-700"
           >
             {medicine.name}
           </Link>
-          <span className="shrink-0 text-sm font-bold text-emerald-700">
-            NPR {Number(medicine.unit_price).toFixed(2)}
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+            }`}
+          >
+            {inStock ? 'In Stock' : 'Out of Stock'}
           </span>
         </div>
 
-        <p className="mt-1 text-xs font-medium text-slate-500">
-          {medicine.category}
-          {medicine.pack_size ? ` • ${medicine.pack_size}` : ''}
-          {medicine.food_type ? ` • ${medicine.food_type}` : ''}
+        <p className="mb-2 line-clamp-2 min-h-[2.25rem] text-xs text-slate-600">
+          {medicine.short_description || medicine.description || 'No description available.'}
         </p>
 
-        <p
-          className="mt-1.5 truncate text-sm text-slate-600"
-          title={medicine.short_description || medicine.description || ''}
-        >
-          {medicine.short_description || 'Veterinary product'}
-        </p>
+        {medicine.brand && (
+          <p className="mb-2 text-[11px] text-slate-500">
+            <span className="font-medium text-slate-600">Brand:</span> {medicine.brand}
+          </p>
+        )}
 
         {animals.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {animals.slice(0, 4).map((animal) => (
-              <span
-                key={animal}
-                className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-100"
-              >
-                {animal}
-              </span>
-            ))}
-            {animals.length > 4 && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                +{animals.length - 4}
-              </span>
-            )}
+          <div className="mb-3 flex flex-wrap gap-1">
+            {animals.map((a) => {
+              const Icon = GROUP_ICONS[a];
+              return (
+                <span
+                  key={a}
+                  className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 ring-1 ring-emerald-100"
+                >
+                  {Icon ? <Icon size={11} aria-hidden="true" /> : null}
+                  {a}
+                </span>
+              );
+            })}
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-          {isConsumer ? (
-            inStock ? (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                In Stock
-              </span>
-            ) : (
-              <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
-                Out of Stock
-              </span>
-            )
-          ) : (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-medium text-slate-700">
-                {medicine.quantity} {medicine.unit}
-              </span>
-              {medicine.is_low_stock ? (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
-                  Low Stock
-                </span>
-              ) : (
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
-                  In Stock
-                </span>
-              )}
-            </div>
-          )}
-
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+          <div>
+            <p className="text-xs text-slate-500">Price</p>
+            <p className="text-lg font-bold text-emerald-800">
+              Rs. {Number(medicine?.unit_price || 0).toFixed(2)}
+            </p>
+            {medicine.pack_size && (
+              <p className="text-[10px] text-slate-500">{medicine.pack_size}</p>
+            )}
+          </div>
           <Link
             to={`/medicines/${medicine.medicine_id}`}
-            className="text-xs font-semibold text-emerald-700 transition-colors duration-200 hover:text-emerald-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="inline-flex items-center rounded-md border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
           >
-            Details &rarr;
+            View Details
           </Link>
         </div>
 
-        {canManage && (
+        {canManage && !isConsumer && (
           <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
             <button
               type="button"
-              onClick={() => onEdit && onEdit(medicine)}
-              className="btn-secondary flex-1 py-1.5 text-xs"
+              onClick={() => onEdit?.(medicine)}
+              className="inline-flex flex-1 items-center justify-center rounded-md border border-slate-300 px-2 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               Edit
             </button>
             <button
               type="button"
-              onClick={() => onDelete && onDelete(medicine.medicine_id)}
-              className="btn-danger flex-1 py-1.5 text-xs"
+              onClick={() => onDelete?.(medicine)}
+              className="inline-flex flex-1 items-center justify-center rounded-md border border-rose-200 px-2 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50"
             >
               Delete
             </button>

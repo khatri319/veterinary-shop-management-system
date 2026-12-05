@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api, { PLACEHOLDER_MEDICINE_IMAGE, resolveMedicineImage } from '../services/api';
+import api, { resolveMedicineImage } from '../services/api';
+import ProductImage from '../components/ProductImage';
+import { PawPrint, Bird, Fish } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import MedicineCard from '../components/MedicineCard';
 import {
@@ -19,6 +21,8 @@ const TYPE_TABS = [
   { key: 'item', label: 'Items' },
 ];
 
+const GROUP_ICONS = { Mammals: PawPrint, Birds: Bird, Fish: Fish };
+
 const emptyForm = {
   name: '',
   product_type: 'medicine',
@@ -27,6 +31,7 @@ const emptyForm = {
   pack_size: '',
   food_type: '',
   short_description: '',
+  suitable_for: '',
   unit_price: '',
   quantity: '0',
   min_stock_level: '10',
@@ -164,6 +169,7 @@ export default function MedicinesPage() {
       payload.append('food_type', form.food_type);
     }
     payload.append('short_description', form.short_description);
+    payload.append('suitable_for', form.suitable_for || '');
     payload.append('unit_price', form.unit_price);
     if (!editingId) {
       payload.append('quantity', form.quantity || '0');
@@ -203,6 +209,7 @@ export default function MedicinesPage() {
       pack_size: med.pack_size || '',
       food_type: med.food_type || '',
       short_description: med.short_description || '',
+      suitable_for: med.suitable_for || '',
       unit_price: String(med.unit_price ?? ''),
       quantity: String(med.quantity ?? 0),
       min_stock_level: String(med.min_stock_level ?? 10),
@@ -460,12 +467,13 @@ export default function MedicinesPage() {
                       key={animal}
                       type="button"
                       onClick={() => toggleAnimal(animal)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-200 ${
                         active
                           ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800'
                       }`}
                     >
+                      {(() => { const Icon = GROUP_ICONS[animal]; return Icon ? <Icon size={13} aria-hidden="true" /> : null; })()}
                       {animal}
                     </button>
                   );
@@ -476,15 +484,13 @@ export default function MedicinesPage() {
 
           {previewUrl && (
             <div className="mt-4 flex items-center gap-3">
-              <img
-                src={previewUrl}
-                alt="Product preview"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = PLACEHOLDER_MEDICINE_IMAGE;
-                }}
-                className="h-16 w-24 rounded-lg border border-slate-200 object-cover"
-              />
+              <div className="h-16 w-24 overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+                {previewUrl && previewUrl.startsWith('blob:') ? (
+                  <img src={previewUrl} alt="Product preview" className="h-full w-full object-contain" />
+                ) : (
+                  <ProductImage imageUrl={editingId ? (medicines.find((m) => m.medicine_id === editingId)?.image_url || '') : ''} name={form.name || 'Preview'} productType={form.product_type} animalGroups={form.animals} variant="square" />
+                )}
+              </div>
               <span className="text-xs text-slate-500">Image preview</span>
             </div>
           )}
@@ -547,7 +553,7 @@ export default function MedicinesPage() {
             onChange={(e) => applyFilters({ animalFilter: e.target.value })}
             className="input-field"
           >
-            <option value="">All animals</option>
+            <option value="">All groups</option>
             {ANIMALS.map((a) => (
               <option key={a} value={a}>{a}</option>
             ))}
@@ -603,15 +609,7 @@ export default function MedicinesPage() {
                 <tr key={med.medicine_id} className="table-row-hover">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={resolveMedicineImage(med.image_url)}
-                        alt={med.name}
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = PLACEHOLDER_MEDICINE_IMAGE;
-                        }}
-                        className="h-10 w-10 rounded-md border border-slate-200 object-cover"
-                      />
+                      <div className="h-12 w-12 overflow-hidden rounded-md border border-slate-200 bg-white"><ProductImage imageUrl={med.image_url} name={med.name} productType={med.product_type || 'medicine'} animalGroups={med.animals || []} variant="square" /></div>
                       <div>
                         <Link
                           to={`/medicines/${med.medicine_id}`}
@@ -619,13 +617,13 @@ export default function MedicinesPage() {
                         >
                           {med.name}
                         </Link>
-                        <p className="text-xs text-slate-500">{med.short_description || '—'}</p>
+                        <p className="text-xs text-slate-500">{med.short_description || 'â€”'}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-slate-600">{PRODUCT_TYPE_LABELS[med.product_type] || med.product_type}</td>
                   <td className="px-4 py-3 text-slate-600">{med.category}</td>
-                  <td className="px-4 py-3 text-slate-600">{(med.animals || []).join(', ') || '—'}</td>
+                  <td className="px-4 py-3 text-slate-600">{(med.animals || []).join(', ') || 'â€”'}</td>
                   <td className="px-4 py-3">NPR {Number(med.unit_price).toFixed(2)}</td>
                   <td className="px-4 py-3">{med.quantity} {med.unit}</td>
                   <td className="px-4 py-3">
@@ -668,3 +666,13 @@ export default function MedicinesPage() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+

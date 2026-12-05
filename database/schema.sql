@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS medicines (
   pack_size          VARCHAR(50)     NULL     COMMENT 'Pack size, e.g. 1 kg, 20 kg bag',
   food_type          VARCHAR(60)     NULL     COMMENT 'Food type for pet_food only (e.g. Starter, Grower, Layer)',
   short_description  VARCHAR(100)    NULL     COMMENT 'Concise one-line summary for cards',
+  suitable_for       VARCHAR(100)    NULL     COMMENT 'Optional plain-text note, e.g. Cattle, goat and sheep (detail page)',
   image_url          VARCHAR(255)    NULL     COMMENT 'Uploaded product image path or placeholder',
   unit_price         DECIMAL(10,2)   NOT NULL,
   quantity           INT             NOT NULL DEFAULT 0  COMMENT 'Current available stock',
@@ -87,18 +88,19 @@ CREATE TABLE IF NOT EXISTS medicines (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Product catalogue (medicines, pet food, items) with live stock quantity';
 
 -- ============================================================
--- Table 3b: product_animals
--- Maps each product to one or more target animals.
+-- Table 3b: product_animals (animal groups)
+-- Maps each product to one or more target animal groups.
+-- Groups used: Mammals, Birds, Fish.
 -- ============================================================
 CREATE TABLE IF NOT EXISTS product_animals (
   medicine_id  INT         NOT NULL,
-  animal       VARCHAR(40) NOT NULL,
+  animal       VARCHAR(40) NOT NULL COMMENT 'Animal group: Mammals, Birds, or Fish',
   PRIMARY KEY (medicine_id, animal),
   KEY idx_product_animals_animal (animal),
   CONSTRAINT fk_product_animals_medicine
     FOREIGN KEY (medicine_id) REFERENCES medicines (medicine_id)
     ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Animals each product is intended for';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Animal groups each product is intended for (Mammals/Birds/Fish)';
 
 -- ============================================================
 -- Table 4: sales
