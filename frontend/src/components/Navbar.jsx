@@ -39,7 +39,7 @@ export default function Navbar() {
                 Dashboard
               </Link>
               <Link to="/medicines" className="nav-link">
-                Medicines
+                Products
               </Link>
               <Link to="/catalog" className="nav-link">
                 Catalog
@@ -50,15 +50,23 @@ export default function Navbar() {
               <Link to="/sales" className="nav-link">
                 Sales &amp; Billing
               </Link>
+              <Link to="/sales/daily" className="nav-link">
+                Daily Sales
+              </Link>
               {isOwner && (
                 <Link to="/users" className="nav-link">
                   Users
                 </Link>
               )}
+              {isOwner && (
+                <Link to="/settings" className="nav-link">
+                  Shop Details
+                </Link>
+              )}
             </>
           ) : (
             <Link to="/catalog" className="nav-link">
-              Medicine Catalog
+              Product Catalog
             </Link>
           )}
           <Link to="/change-password" className="nav-link">

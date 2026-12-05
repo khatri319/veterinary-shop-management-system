@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api, { PLACEHOLDER_MEDICINE_IMAGE, resolveMedicineImage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { PRODUCT_TYPE_LABELS } from '../constants/productCatalog';
 
 export default function MedicineDetailPage() {
   const { id } = useParams();
@@ -15,7 +16,7 @@ export default function MedicineDetailPage() {
     api
       .get(`/medicines/${id}`)
       .then((res) => setMedicine(res.data.medicine))
-      .catch((err) => setError(err.response?.data?.message || 'Unable to load medicine details.'));
+      .catch((err) => setError(err.response?.data?.message || 'Unable to load product details.'));
   }, [id]);
 
   if (error) {
@@ -27,13 +28,15 @@ export default function MedicineDetailPage() {
   }
 
   if (!medicine) {
-    return <div className="p-6 text-slate-600">Loading medicine details...</div>;
+    return <div className="p-6 text-slate-600">Loading product details...</div>;
   }
 
   const inStock =
     typeof medicine.in_stock === 'boolean'
       ? medicine.in_stock
       : Number(medicine.quantity) > 0;
+  const animals = Array.isArray(medicine.animals) ? medicine.animals : [];
+  const typeLabel = PRODUCT_TYPE_LABELS[medicine.product_type] || medicine.product_type || 'Medicine';
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -41,7 +44,7 @@ export default function MedicineDetailPage() {
         to={isConsumer ? '/catalog' : '/medicines'}
         className="btn-secondary inline-flex text-xs"
       >
-        &larr; Back to {isConsumer ? 'Catalog' : 'Medicines'}
+        &larr; Back to {isConsumer ? 'Catalog' : 'Products'}
       </Link>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:flex">
@@ -58,7 +61,10 @@ export default function MedicineDetailPage() {
         </div>
 
         <div className="flex-1 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+              {typeLabel}
+            </span>
             <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
               {medicine.category}
             </span>
@@ -95,6 +101,22 @@ export default function MedicineDetailPage() {
             {medicine.description || 'No additional description provided.'}
           </p>
 
+          {animals.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Suitable for</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {animals.map((animal) => (
+                  <span
+                    key={animal}
+                    className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-100"
+                  >
+                    {animal}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 text-sm">
             <div>
               <dt className="text-xs uppercase text-slate-400">Unit Price</dt>
@@ -102,6 +124,20 @@ export default function MedicineDetailPage() {
                 NPR {Number(medicine.unit_price).toFixed(2)} / {medicine.unit}
               </dd>
             </div>
+            <div>
+              <dt className="text-xs uppercase text-slate-400">Brand</dt>
+              <dd className="mt-1 font-medium text-slate-700">{medicine.brand || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase text-slate-400">Pack Size</dt>
+              <dd className="mt-1 font-medium text-slate-700">{medicine.pack_size || '—'}</dd>
+            </div>
+            {medicine.product_type === 'pet_food' && (
+              <div>
+                <dt className="text-xs uppercase text-slate-400">Food Type</dt>
+                <dd className="mt-1 font-medium text-slate-700">{medicine.food_type || '—'}</dd>
+              </div>
+            )}
 
             {!isConsumer && (
               <>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import LowStockBanner from '../components/LowStockBanner';
 import { useAuth } from '../context/AuthContext';
+import { PRODUCT_TYPE_LABELS } from '../constants/productCatalog';
 
 export default function StockPage() {
   const { user } = useAuth();
@@ -54,7 +55,10 @@ export default function StockPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">Stock Management</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Stock Management</h1>
+        <p className="mt-1 text-sm text-slate-600">Monitor and adjust stock for medicines, pet food, and other items.</p>
+      </div>
 
       <LowStockBanner items={lowStock} />
 
@@ -71,10 +75,10 @@ export default function StockPage() {
               onChange={(e) => setMedicineId(e.target.value)}
               className="input-field"
             >
-              <option value="">Select medicine...</option>
+              <option value="">Select product...</option>
               {medicines.map((m) => (
                 <option key={m.medicine_id} value={m.medicine_id}>
-                  {m.name} (Current: {m.quantity})
+                  [{PRODUCT_TYPE_LABELS[m.product_type] || m.product_type}] {m.name} (Current: {m.quantity})
                 </option>
               ))}
             </select>
@@ -114,8 +118,9 @@ export default function StockPage() {
         <table className="min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-100 text-left text-xs font-semibold uppercase text-slate-600">
             <tr>
-              <th className="px-4 py-3">Medicine</th>
+              <th className="px-4 py-3">Product</th>
               <th className="px-4 py-3">Type</th>
+              <th className="px-4 py-3">Movement</th>
               <th className="px-4 py-3">Change</th>
               <th className="px-4 py-3">Prev &rarr; New</th>
               <th className="px-4 py-3">By</th>
@@ -126,6 +131,7 @@ export default function StockPage() {
             {movements.map((mv) => (
               <tr key={mv.movement_id} className="table-row-hover">
                 <td className="px-4 py-3 font-medium">{mv.medicine_name}</td>
+                <td className="px-4 py-3 text-slate-600">{PRODUCT_TYPE_LABELS[mv.product_type] || mv.product_type || '—'}</td>
                 <td className="px-4 py-3">{mv.movement_type}</td>
                 <td className="px-4 py-3 font-semibold">
                   {mv.quantity_change > 0 ? `+${mv.quantity_change}` : mv.quantity_change}

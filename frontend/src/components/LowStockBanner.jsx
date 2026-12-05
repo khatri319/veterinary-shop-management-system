@@ -4,7 +4,7 @@ export default function LowStockBanner({ items }) {
   return (
     <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900">
       <h2 className="text-sm font-bold uppercase tracking-wide text-amber-800">
-        Low-Stock Warning ({items.length} {items.length === 1 ? 'medicine' : 'medicines'})
+        Low-Stock Warning ({items.length} {items.length === 1 ? 'product' : 'products'})
       </h2>
       <ul className="mt-2 list-disc pl-5 text-sm">
         {items.map((med) => (

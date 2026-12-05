@@ -43,9 +43,12 @@ export default function BillPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex justify-between text-sm text-slate-700">
+        <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm text-slate-700">
           <p>
             <span className="font-semibold">Customer:</span> {bill.customer_name}
+          </p>
+          <p>
+            <span className="font-semibold">Payment:</span> {bill.payment_method || '—'}
           </p>
           <p>
             <span className="font-semibold">Served By:</span> {bill.sold_by}
@@ -55,7 +58,7 @@ export default function BillPage() {
         <table className="mt-6 w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-300 text-left text-xs uppercase text-slate-600">
-              <th className="py-2">Medicine</th>
+              <th className="py-2">Product</th>
               <th className="py-2 text-right">Qty</th>
               <th className="py-2 text-right">Unit Price</th>
               <th className="py-2 text-right">Total</th>
@@ -64,7 +67,10 @@ export default function BillPage() {
           <tbody className="divide-y divide-slate-100">
             {bill.items.map((item) => (
               <tr key={item.sale_item_id || item.medicine_id}>
-                <td className="py-2 font-medium">{item.medicine_name}</td>
+                <td className="py-2 font-medium">
+                  {item.medicine_name}
+                  {item.pack_size ? <span className="ml-1 text-xs text-slate-500">({item.pack_size})</span> : null}
+                </td>
                 <td className="py-2 text-right">
                   {item.quantity} {item.unit}
                 </td>

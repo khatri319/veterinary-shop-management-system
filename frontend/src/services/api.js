@@ -1,7 +1,10 @@
 import axios from 'axios';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-export const API_ORIGIN = API_URL.replace(/\/api\/?$/, '');
+// Relative by default so the app works on localhost/127.0.0.1 and uses Vite proxy in dev.
+export const API_URL = import.meta.env.VITE_API_URL || '/api';
+export const API_ORIGIN = API_URL.startsWith('http')
+  ? API_URL.replace(/\/api\/?$/, '')
+  : '';
 export const PLACEHOLDER_MEDICINE_IMAGE = '/images/medicine-placeholder.svg';
 
 export function resolveMedicineImage(imageUrl) {

@@ -1,5 +1,12 @@
 import { Link } from 'react-router-dom';
 import { PLACEHOLDER_MEDICINE_IMAGE, resolveMedicineImage } from '../services/api';
+import { PRODUCT_TYPE_LABELS } from '../constants/productCatalog';
+
+const TYPE_BADGE_STYLES = {
+  medicine: 'bg-blue-100 text-blue-800',
+  pet_food: 'bg-amber-100 text-amber-800',
+  item: 'bg-slate-200 text-slate-800',
+};
 
 export default function MedicineCard({
   medicine,
@@ -13,6 +20,9 @@ export default function MedicineCard({
     typeof medicine.in_stock === 'boolean'
       ? medicine.in_stock
       : Number(medicine.quantity) > 0;
+  const type = medicine.product_type || 'medicine';
+  const typeLabel = PRODUCT_TYPE_LABELS[type] || type;
+  const animals = Array.isArray(medicine.animals) ? medicine.animals : [];
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-lg">
@@ -29,8 +39,8 @@ export default function MedicineCard({
           }}
           className="h-full w-full object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
         />
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 shadow-sm backdrop-blur-sm">
-          {medicine.category}
+        <span className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm ${TYPE_BADGE_STYLES[type] || 'bg-white/90 text-emerald-800'}`}>
+          {typeLabel}
         </span>
       </Link>
 
@@ -47,12 +57,36 @@ export default function MedicineCard({
           </span>
         </div>
 
+        <p className="mt-1 text-xs font-medium text-slate-500">
+          {medicine.category}
+          {medicine.pack_size ? ` • ${medicine.pack_size}` : ''}
+          {medicine.food_type ? ` • ${medicine.food_type}` : ''}
+        </p>
+
         <p
           className="mt-1.5 truncate text-sm text-slate-600"
           title={medicine.short_description || medicine.description || ''}
         >
-          {medicine.short_description || 'Veterinary medicine formulation'}
+          {medicine.short_description || 'Veterinary product'}
         </p>
+
+        {animals.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {animals.slice(0, 4).map((animal) => (
+              <span
+                key={animal}
+                className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-100"
+              >
+                {animal}
+              </span>
+            ))}
+            {animals.length > 4 && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                +{animals.length - 4}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
           {isConsumer ? (

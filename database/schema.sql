@@ -53,20 +53,25 @@ CREATE TABLE IF NOT EXISTS revoked_tokens (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JWT denylist for secure logout and password-change invalidation';
 
 -- ============================================================
--- Table 3: medicines
--- Core medicine catalogue with real-time stock quantity.
+-- Table 3: medicines (product catalog)
+-- Core product catalogue with real-time stock quantity.
 -- Low-stock status is derived: quantity <= min_stock_level.
+-- product_type generalizes the catalog to medicines, pet food, and other items.
 -- ============================================================
 CREATE TABLE IF NOT EXISTS medicines (
   medicine_id        INT             NOT NULL AUTO_INCREMENT,
   name               VARCHAR(120)    NOT NULL,
-  category           VARCHAR(80)     NOT NULL COMMENT 'e.g. Antibiotic, Antiparasitic, Vitamin',
+  product_type       ENUM('medicine','pet_food','item') NOT NULL DEFAULT 'medicine' COMMENT 'Product type: medicine, pet_food, or general item',
+  category           VARCHAR(80)     NOT NULL COMMENT 'Category within the product type',
+  brand              VARCHAR(100)    NULL     COMMENT 'Brand/manufacturer name',
+  pack_size          VARCHAR(50)     NULL     COMMENT 'Pack size, e.g. 1 kg, 20 kg bag',
+  food_type          VARCHAR(60)     NULL     COMMENT 'Food type for pet_food only (e.g. Starter, Grower, Layer)',
   short_description  VARCHAR(100)    NULL     COMMENT 'Concise one-line summary for cards',
-  image_url          VARCHAR(255)    NULL     COMMENT 'Uploaded medicine image path or placeholder',
+  image_url          VARCHAR(255)    NULL     COMMENT 'Uploaded product image path or placeholder',
   unit_price         DECIMAL(10,2)   NOT NULL,
   quantity           INT             NOT NULL DEFAULT 0  COMMENT 'Current available stock',
   min_stock_level    INT             NOT NULL DEFAULT 10 COMMENT 'Low-stock threshold trigger',
-  unit               VARCHAR(30)     NOT NULL DEFAULT 'bottle' COMMENT 'bottle, strip, vial, tablet, etc.',
+  unit               VARCHAR(30)     NOT NULL DEFAULT 'bottle' COMMENT 'bottle, strip, vial, tablet, bag, piece, etc.',
   expiry_date        DATE            NULL,
   description        TEXT            NULL,
   created_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -75,10 +80,25 @@ CREATE TABLE IF NOT EXISTS medicines (
   PRIMARY KEY (medicine_id),
   KEY idx_medicine_name (name),
   KEY idx_medicine_category (category),
+  KEY idx_medicine_product_type (product_type),
   CONSTRAINT chk_medicine_price    CHECK (unit_price > 0),
   CONSTRAINT chk_medicine_quantity CHECK (quantity >= 0),
   CONSTRAINT chk_medicine_minstock CHECK (min_stock_level >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Veterinary medicine catalogue with live stock quantity';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Product catalogue (medicines, pet food, items) with live stock quantity';
+
+-- ============================================================
+-- Table 3b: product_animals
+-- Maps each product to one or more target animals.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS product_animals (
+  medicine_id  INT         NOT NULL,
+  animal       VARCHAR(40) NOT NULL,
+  PRIMARY KEY (medicine_id, animal),
+  KEY idx_product_animals_animal (animal),
+  CONSTRAINT fk_product_animals_medicine
+    FOREIGN KEY (medicine_id) REFERENCES medicines (medicine_id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Animals each product is intended for';
 
 -- ============================================================
 -- Table 4: sales
@@ -90,6 +110,7 @@ CREATE TABLE IF NOT EXISTS sales (
   bill_number    VARCHAR(30)     NOT NULL COMMENT 'Human-readable bill ref, e.g. VET-20261130-4871',
   user_id        INT             NOT NULL COMMENT 'Staff member who recorded the sale',
   customer_name  VARCHAR(120)    NOT NULL DEFAULT 'Walk-in Customer',
+  payment_method VARCHAR(40)     NULL COMMENT 'Optional payment method (Cash/eSewa/Khalti/Other)',
   total_amount   DECIMAL(12,2)   NOT NULL COMMENT 'Sum of all line_total values',
   sale_date      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -157,3 +178,49 @@ CREATE TABLE IF NOT EXISTS stock_movements (
     REFERENCES sales (sale_id) ON DELETE SET NULL,
   CONSTRAINT chk_sm_new_qty CHECK (new_quantity >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Complete inventory movement audit trail';
+
+-- ============================================================
+-- Table 7: shop_settings
+-- Single-row shop/footer configuration (id = 1).
+-- ============================================================
+CREATE TABLE IF NOT EXISTS shop_settings (
+  id               TINYINT       NOT NULL DEFAULT 1,
+  shop_name        VARCHAR(120)  NOT NULL DEFAULT 'Veterinary Shop',
+  tagline          VARCHAR(200)  NULL,
+  address          VARCHAR(255)  NULL,
+  phone            VARCHAR(40)   NULL,
+  email            VARCHAR(120)  NULL,
+  opening_hours    VARCHAR(120)  NULL,
+  footer_note      VARCHAR(255)  NULL,
+  copyright_text   VARCHAR(160)  NULL,
+  payment_methods  JSON          NULL,
+  quick_links      JSON          NULL,
+  support_links    JSON          NULL,
+  updated_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Single-row shop/footer settings';
+
+-- ============================================================
+-- Table 8: cash_ledger
+-- Daily cash ledger entries (opening/income/expense/deposit/withdrawal).
+-- Sale income entries are auto-created inside the sale transaction.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS cash_ledger (
+  entry_id        INT            NOT NULL AUTO_INCREMENT,
+  entry_date      DATE           NOT NULL COMMENT 'Business date for the ledger entry',
+  type            ENUM('opening','income','expense','deposit','withdrawal') NOT NULL,
+  amount          DECIMAL(12,2)  NOT NULL,
+  note            VARCHAR(255)   NULL,
+  payment_method  VARCHAR(40)    NULL,
+  reference_type  VARCHAR(30)    NULL COMMENT 'e.g. sale (auto-created entries)',
+  reference_id    INT            NULL COMMENT 'Referenced record id (e.g. sale_id)',
+  created_by      INT            NOT NULL,
+  created_at      DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (entry_id),
+  KEY idx_ledger_date (entry_date),
+  KEY idx_ledger_type (type),
+  KEY idx_ledger_reference (reference_type, reference_id),
+  CONSTRAINT fk_ledger_user FOREIGN KEY (created_by)
+    REFERENCES users (user_id) ON DELETE RESTRICT,
+  CONSTRAINT chk_ledger_amount CHECK (amount >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Daily cash ledger (opening/income/expense/deposit/withdrawal)';

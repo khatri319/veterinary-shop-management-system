@@ -22,6 +22,12 @@ const ROLE_HINTS = {
   },
 };
 
+const ROLE_ACCOUNT_LABELS = {
+  consumer: 'Consumer',
+  shop_staff: 'Shop Staff',
+  shop_owner: 'Shop Owner',
+};
+
 export default function LoginPage() {
   const [selectedHint, setSelectedHint] = useState('consumer');
   const [identifier, setIdentifier] = useState(() => localStorage.getItem('vetshop_last_user') || '');
@@ -52,6 +58,14 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const res = await api.post('/auth/login', { identifier, password });
+      const actualRole = res.data?.user?.role;
+      if (actualRole && selectedHint !== actualRole) {
+        const roleLabel = ROLE_ACCOUNT_LABELS[actualRole] || actualRole;
+        const tabLabel = ROLE_HINTS[actualRole]?.label || roleLabel;
+        setError(`This account is a ${roleLabel}. Choose the ${tabLabel} tab.`);
+        return;
+      }
+
       if (rememberMe) {
         localStorage.setItem('vetshop_last_user', identifier.trim());
       } else {
@@ -60,7 +74,11 @@ export default function LoginPage() {
       saveSession(res.data.token, res.data.user);
       navigate(res.data.user.role === 'consumer' ? '/catalog' : '/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please try again.');
+      if (!err.response) {
+        setError('Cannot reach the server. Please make sure the backend is running.');
+      } else {
+        setError(err.response?.data?.message || 'Login failed. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }

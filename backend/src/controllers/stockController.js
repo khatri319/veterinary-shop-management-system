@@ -7,7 +7,7 @@ const { pool } = require('../config/db');
 async function listMovements(_req, res, next) {
   try {
     const [movements] = await pool.execute(
-      `SELECT sm.*, m.name AS medicine_name, u.name AS performed_by
+      `SELECT sm.*, m.name AS medicine_name, m.product_type, m.category, u.name AS performed_by
        FROM stock_movements sm
        JOIN medicines m ON m.medicine_id = sm.medicine_id
        JOIN users u ON u.user_id = sm.user_id
@@ -44,7 +44,7 @@ async function adjustStock(req, res, next) {
     );
     if (rows.length === 0) {
       await conn.rollback();
-      return res.status(404).json({ message: 'Medicine not found.' });
+      return res.status(404).json({ message: 'Product not found.' });
     }
 
     const previousQty = rows[0].quantity;
